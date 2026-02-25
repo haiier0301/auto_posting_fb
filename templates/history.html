@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Lịch sử đăng bài - Facebook Auto Poster{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">
+        <i class="bi bi-clock-history"></i> Lịch sử đăng bài
+    </h2>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="success" {% if status == 'success' %}selected{% endif %}>Thành công</option>
+                    <option value="failed" {% if status == 'failed' %}selected{% endif %}>Thất bại</option>
+                    <option value="pending" {% if status == 'pending' %}selected{% endif %}>Đang chờ</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-filter"></i> Lọc
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- History Table -->
+<div class="card">
+    <div class="card-body">
+        {% if histories %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Bài viết</th>
+                        <th>Tài khoản</th>
+                        <th>Nhóm</th>
+                        <th>Trạng thái</th>
+                        <th>Thời gian</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for history in histories %}
+                    <tr>
+                        <td>
+                            <strong>{{ history.post.title }}</strong>
+                            <br><small class="text-muted">{{ history.post.content|truncatewords:10 }}</small>
+                        </td>
+                        <td>{{ history.facebook_account.email }}</td>
+                        <td>
+                            <a href="{{ history.group.url }}" target="_blank" class="text-decoration-none">
+                                {{ history.group.name }}
+                                <i class="bi bi-box-arrow-up-right small"></i>
+                            </a>
+                        </td>
+                        <td>
+                            {% if history.status == 'success' %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle"></i> Thành công
+                                </span>
+                            {% elif history.status == 'failed' %}
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-x-circle"></i> Thất bại
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="bi bi-clock"></i> Đang chờ
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ history.posted_at|date:"d/m/Y H:i:s" }}
+                        </td>
+                        <td>
+                            {% if history.error_message %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                        data-bs-toggle="modal" data-bs-target="#errorModal{{ history.id }}">
+                                    <i class="bi bi-exclamation-circle"></i> Xem lỗi
+                                </button>
+                                
+                                <!-- Error Modal -->
+                                <div class="modal fade" id="errorModal{{ history.id }}" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-danger text-white">
+                                                <h5 class="modal-title">
+                                                    <i class="bi bi-exclamation-triangle"></i> Thông báo lỗi
+                                                </h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p><strong>Bài viết:</strong> {{ history.post.title }}</p>
+                                                <p><strong>Nhóm:</strong> {{ history.group.name }}</p>
+                                                <hr>
+                                                <p class="mb-0"><strong>Lỗi:</strong></p>
+                                                <div class="alert alert-danger">
+                                                    {{ history.error_message }}
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if histories.has_other_pages %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if histories.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ histories.previous_page_number }}{% if status %}&status={{ status }}{% endif %}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">{{ histories.number }} / {{ histories.paginator.num_pages }}</span>
+                </li>
+                
+                {% if histories.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ histories.next_page_number }}{% if status %}&status={{ status }}{% endif %}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <h5 class="mt-3">Chưa có lịch sử</h5>
+            <p class="text-muted">Lịch sử đăng bài sẽ hiển thị ở đây</p>
+            <a href="{% url 'post_now' %}" class="btn btn-primary">
+                <i class="bi bi-send-fill"></i> Đăng bài ngay
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Statistics -->
+{% if total_count > 0 %}
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">{{ total_count }}</h3>
+                <p class="text-muted mb-0">Tổng số lần đăng</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">{{ success_count }}</h3>
+                <p class="text-muted mb-0">Thành công</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-danger">{{ failed_count }}</h3>
+                <p class="text-muted mb-0">Thất bại</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">{{ success_rate }}%</h3>
+                <p class="text-muted mb-0">Tỷ lệ thành công</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

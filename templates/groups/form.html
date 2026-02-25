@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Chỉnh sửa{% else %}Thêm{% endif %} nhóm - Facebook Auto Poster{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-people"></i>
+                    {% if is_edit %}Chỉnh sửa nhóm{% else %}Thêm nhóm Facebook{% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Tên nhóm <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" 
+                               value="{% if is_edit %}{{ group.name }}{% endif %}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">URL nhóm <span class="text-danger">*</span></label>
+                        <input type="url" name="url" class="form-control" 
+                               value="{% if is_edit %}{{ group.url }}{% endif %}" 
+                               placeholder="https://www.facebook.com/groups/..." required>
+                        <small class="form-text text-muted">
+                            Ví dụ: https://www.facebook.com/groups/123456789 hoặc https://www.facebook.com/groups/groupname
+                        </small>
+                    </div>
+                    
+                    {% if is_edit %}
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="is_active"
+                                   {% if group.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="is_active">
+                                Nhóm đang hoạt động
+                            </label>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Ghi chú</label>
+                        <textarea name="notes" class="form-control" rows="3">{% if is_edit %}{{ group.notes }}{% endif %}</textarea>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Lưu lại
+                        </button>
+                        <a href="{% url 'groups_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Hủy
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Tips -->
+        <div class="alert alert-info mt-4">
+            <h6 class="alert-heading">
+                <i class="bi bi-info-circle"></i> Hướng dẫn lấy URL nhóm:
+            </h6>
+            <ol class="mb-0">
+                <li>Truy cập nhóm Facebook trên trình duyệt</li>
+                <li>Copy URL từ thanh địa chỉ</li>
+                <li>Dán vào ô "URL nhóm" ở trên</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

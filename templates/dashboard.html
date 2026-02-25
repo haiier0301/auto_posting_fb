@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Facebook Auto Poster{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">
+        <i class="bi bi-speedometer2"></i> Dashboard
+    </h2>
+    <div>
+        <a href="{% url 'post_now' %}" class="btn btn-primary btn-lg">
+            <i class="bi bi-send-fill"></i> Đăng bài ngay
+        </a>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted mb-1">Tài khoản FB</h6>
+                    <h3 class="fw-bold mb-0">{{ total_accounts }}</h3>
+                    <small class="text-success">
+                        <i class="bi bi-check-circle"></i> {{ active_accounts }} đang hoạt động
+                    </small>
+                </div>
+                <div class="icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted mb-1">Bài viết</h6>
+                    <h3 class="fw-bold mb-0">{{ total_posts }}</h3>
+                    <small class="text-muted">Tổng số bài viết</small>
+                </div>
+                <div class="icon bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-file-text"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted mb-1">Nhóm</h6>
+                    <h3 class="fw-bold mb-0">{{ total_groups }}</h3>
+                    <small class="text-muted">Tổng số nhóm</small>
+                </div>
+                <div class="icon bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-people"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="text-muted mb-1">Thành công</h6>
+                    <h3 class="fw-bold mb-0">{{ success_count }}</h3>
+                    <small class="text-danger">
+                        <i class="bi bi-x-circle"></i> {{ failed_count }} thất bại
+                    </small>
+                </div>
+                <div class="icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent History -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-clock-history"></i> Lịch sử đăng bài gần đây
+        </h5>
+        <a href="{% url 'history' %}" class="btn btn-sm btn-outline-primary">
+            Xem tất cả <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    <div class="card-body">
+        {% if recent_history %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Bài viết</th>
+                        <th>Tài khoản</th>
+                        <th>Nhóm</th>
+                        <th>Trạng thái</th>
+                        <th>Thời gian</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for history in recent_history %}
+                    <tr>
+                        <td>{{ history.post.title }}</td>
+                        <td>{{ history.facebook_account.email }}</td>
+                        <td>{{ history.group.name }}</td>
+                        <td>
+                            {% if history.status == 'success' %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle"></i> Thành công
+                                </span>
+                            {% elif history.status == 'failed' %}
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-x-circle"></i> Thất bại
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning">
+                                    <i class="bi bi-clock"></i> Đang chờ
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>{{ history.posted_at|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <p class="text-muted mt-3">Chưa có lịch sử đăng bài</p>
+            <a href="{% url 'post_now' %}" class="btn btn-primary">
+                <i class="bi bi-send-fill"></i> Đăng bài đầu tiên
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Quick Links -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-person-plus display-4 text-primary mb-3"></i>
+                <h5>Thêm tài khoản FB</h5>
+                <p class="text-muted">Thêm tài khoản Facebook để đăng bài</p>
+                <a href="{% url 'account_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Thêm ngay
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-file-plus display-4 text-info mb-3"></i>
+                <h5>Tạo bài viết</h5>
+                <p class="text-muted">Tạo nội dung bài viết mới</p>
+                <a href="{% url 'post_create' %}" class="btn btn-info">
+                    <i class="bi bi-plus-circle"></i> Tạo mới
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-people display-4 text-warning mb-3"></i>
+                <h5>Thêm nhóm</h5>
+                <p class="text-muted">Thêm nhóm Facebook để đăng bài</p>
+                <a href="{% url 'group_create' %}" class="btn btn-warning">
+                    <i class="bi bi-plus-circle"></i> Thêm nhóm
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
