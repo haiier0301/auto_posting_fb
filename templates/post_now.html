@@ -1,0 +1,452 @@
+{% extends 'base.html' %}
+
+{% block title %}Đăng bài ngay - Facebook Auto Poster{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-send-fill"></i> Đăng bài ngay
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" id="postForm">
+                    {% csrf_token %}
+                    
+                    <!-- Step 0: Choose Mode -->
+                    <div class="mb-4">
+                        <h5 class="mb-3">
+                            <span class="badge bg-info">0</span> Chọn chế độ đăng bài
+                        </h5>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <div class="form-check card-radio">
+                                    <input class="form-check-input" type="radio" name="distribution_mode" 
+                                           id="mode_single" value="single" checked onchange="toggleMode()">
+                                    <label class="form-check-label w-100" for="mode_single">
+                                        <div>
+                                            <strong><i class="bi bi-file-text"></i> Đăng 1 bài vào nhiều nhóm</strong>
+                                            <br><small class="text-muted">Chọn 1 bài viết và đăng vào tất cả các nhóm đã chọn</small>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <div class="form-check card-radio">
+                                    <input class="form-check-input" type="radio" name="distribution_mode" 
+                                           id="mode_random" value="random" onchange="toggleMode()">
+                                    <label class="form-check-label w-100" for="mode_random">
+                                        <div>
+                                            <strong><i class="bi bi-shuffle"></i> Phân bổ ngẫu nhiên theo độ ưu tiên</strong>
+                                            <br><small class="text-muted">Chọn nhiều bài, mỗi nhóm đăng 1 bài ngẫu nhiên dựa trên độ ưu tiên</small>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 1: Choose Account(s) -->
+                    <div class="mb-4">
+                        <h5 class="mb-3">
+                            <span class="badge bg-primary">1</span> Chọn tài khoản Facebook
+                        </h5>
+                        
+                        {% if accounts %}
+                        <div class="mb-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllAccounts()">
+                                <i class="bi bi-check-all"></i> Chọn tất cả
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="unselectAllAccounts()">
+                                <i class="bi bi-x"></i> Bỏ chọn tất cả
+                            </button>
+                        </div>
+                        
+                        <div class="row">
+                            {% for account in accounts %}
+                            <div class="col-md-6 mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input account-checkbox" type="checkbox" 
+                                           name="account_ids" value="{{ account.id }}" id="account{{ account.id }}">
+                                    <label class="form-check-label" for="account{{ account.id }}">
+                                        <strong>{{ account.email }}</strong>
+                                        {% if account.last_login %}
+                                        <br><small class="text-muted">
+                                            Đăng nhập lần cuối: {{ account.last_login|date:"d/m/Y H:i" }}
+                                        </small>
+                                        {% endif %}
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="alert alert-info mt-3">
+                            <small>
+                                <i class="bi bi-info-circle"></i>
+                                Đã chọn: <strong id="selectedAccountCount">0</strong> tài khoản
+                                <span id="accountDistribution"></span>
+                            </small>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> Chưa có tài khoản Facebook nào.
+                            <a href="{% url 'account_create' %}" class="alert-link">Thêm tài khoản</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Step 2: Choose Post(s) -->
+                    <div class="mb-4">
+                        <h5 class="mb-3">
+                            <span class="badge bg-primary">2</span> Chọn bài viết
+                        </h5>
+                        
+                        {% if posts %}
+                        <!-- Single mode: dropdown -->
+                        <div id="singlePostSelect">
+                            <select name="post_ids" class="form-select" id="postSelectSingle" required>
+                                <option value="">-- Chọn bài viết --</option>
+                                {% for post in posts %}
+                                <option value="{{ post.id }}" data-content="{{ post.content }}" 
+                                        data-images="{{ post.images|length }}" data-priority="{{ post.priority }}">
+                                    {{ post.title }} (Ưu tiên: {{ post.priority }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Random mode: multiple checkboxes -->
+                        <div id="multiplePostSelect" style="display: none;">
+                            <div class="mb-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllPosts()">
+                                    <i class="bi bi-check-all"></i> Chọn tất cả
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="unselectAllPosts()">
+                                    <i class="bi bi-x"></i> Bỏ chọn tất cả
+                                </button>
+                            </div>
+                            
+                            <div class="row">
+                                {% for post in posts %}
+                                <div class="col-md-6 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input post-checkbox" type="checkbox" 
+                                               name="post_ids" value="{{ post.id }}" id="post{{ post.id }}">
+                                        <label class="form-check-label" for="post{{ post.id }}">
+                                            <strong>{{ post.title }}</strong>
+                                            <span class="badge bg-info">Priority: {{ post.priority }}</span>
+                                            <br><small class="text-muted">{{ post.content|truncatewords:10 }}</small>
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="alert alert-info mt-3">
+                                <small>
+                                    <i class="bi bi-info-circle"></i>
+                                    Đã chọn: <strong id="selectedPostCount">0</strong> bài viết. 
+                                    Bài có độ ưu tiên cao hơn sẽ được chọn nhiều hơn.
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <!-- Post Preview -->
+                        <div id="postPreview" class="card mt-3" style="display: none;">
+                            <div class="card-body">
+                                <h6 class="text-muted">Xem trước:</h6>
+                                <div id="previewContent"></div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> Chưa có bài viết nào.
+                            <a href="{% url 'post_create' %}" class="alert-link">Tạo bài viết</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Step 3: Choose Groups -->
+                    <div class="mb-4">
+                        <h5 class="mb-3">
+                            <span class="badge bg-primary">3</span> Chọn nhóm đăng bài
+                        </h5>
+                        
+                        {% if groups %}
+                        <div class="mb-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllGroups()">
+                                <i class="bi bi-check-all"></i> Chọn tất cả
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="unselectAllGroups()">
+                                <i class="bi bi-x"></i> Bỏ chọn tất cả
+                            </button>
+                        </div>
+                        
+                        <div class="row">
+                            {% for group in groups %}
+                            <div class="col-md-6 mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input group-checkbox" type="checkbox" 
+                                           name="group_ids" value="{{ group.id }}" id="group{{ group.id }}">
+                                    <label class="form-check-label" for="group{{ group.id }}">
+                                        <strong>{{ group.name }}</strong>
+                                        <br><small class="text-muted">{{ group.url|truncatechars:50 }}</small>
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="alert alert-info mt-3">
+                            <small>
+                                <i class="bi bi-info-circle"></i>
+                                Đã chọn: <strong id="selectedGroupCount">0</strong> nhóm
+                            </small>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> Chưa có nhóm nào.
+                            <a href="{% url 'group_create' %}" class="alert-link">Thêm nhóm</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Submit -->
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" 
+                                {% if not accounts or not posts or not groups %}disabled{% endif %}>
+                            <i class="bi bi-send-fill"></i> Đăng bài ngay
+                        </button>
+                        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-lg">
+                            <i class="bi bi-x-circle"></i> Hủy
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Warning -->
+        <div class="alert alert-warning mt-4">
+            <h6 class="alert-heading">
+                <i class="bi bi-exclamation-triangle"></i> Lưu ý quan trọng:
+            </h6>
+            <ul class="mb-0">
+                <li><strong>Chế độ đơn:</strong> Đăng 1 bài vào tất cả các nhóm đã chọn</li>
+                <li><strong>Chế độ ngẫu nhiên:</strong> Mỗi nhóm nhận 1 bài ngẫu nhiên theo độ ưu tiên (số càng cao, càng dễ được chọn)</li>
+                <li>Quá trình đăng bài có thể mất vài phút tùy vào số lượng nhóm</li>
+                <li>Không đóng trình duyệt cho đến khi hoàn thành</li>
+                <li>Có delay giữa các lần đăng để tránh spam</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+.card-radio {
+    padding: 1rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.card-radio:has(input:checked) {
+    border-color: #1877f2;
+    background: rgba(24, 119, 242, 0.05);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Toggle between single and random mode
+function toggleMode() {
+    const mode = document.querySelector('input[name="distribution_mode"]:checked').value;
+    const singleSelect = document.getElementById('singlePostSelect');
+    const multipleSelect = document.getElementById('multiplePostSelect');
+    
+    if (mode === 'single') {
+        singleSelect.style.display = 'block';
+        multipleSelect.style.display = 'none';
+        // Clear multiple checkboxes
+        document.querySelectorAll('.post-checkbox').forEach(cb => cb.checked = false);
+        // Enable single select
+        document.getElementById('postSelectSingle').required = true;
+    } else {
+        singleSelect.style.display = 'none';
+        multipleSelect.style.display = 'block';
+        // Clear single select
+        document.getElementById('postSelectSingle').value = '';
+        document.getElementById('postSelectSingle').required = false;
+        updateSelectedPostCount();
+    }
+    
+    document.getElementById('postPreview').style.display = 'none';
+}
+
+// Post preview for single mode
+document.getElementById('postSelectSingle')?.addEventListener('change', function() {
+    const preview = document.getElementById('postPreview');
+    const previewContent = document.getElementById('previewContent');
+    const selectedOption = this.options[this.selectedIndex];
+    
+    if (this.value) {
+        const content = selectedOption.dataset.content;
+        const imageCount = selectedOption.dataset.images;
+        const priority = selectedOption.dataset.priority;
+        
+        let html = '<p style="white-space: pre-wrap;">' + content + '</p>';
+        html += '<div><span class="badge bg-info">Độ ưu tiên: ' + priority + '</span>';
+        if (imageCount > 0) {
+            html += ' <small class="text-muted"><i class="bi bi-image"></i> ' + imageCount + ' ảnh</small>';
+        }
+        html += '</div>';
+        
+        previewContent.innerHTML = html;
+        preview.style.display = 'block';
+    } else {
+        preview.style.display = 'none';
+    }
+});
+
+// Post selection counter for random mode
+document.querySelectorAll('.post-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', updateSelectedPostCount);
+});
+
+function updateSelectedPostCount() {
+    const count = document.querySelectorAll('.post-checkbox:checked').length;
+    document.getElementById('selectedPostCount').textContent = count;
+}
+
+function selectAllPosts() {
+    document.querySelectorAll('.post-checkbox').forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    updateSelectedPostCount();
+}
+
+function unselectAllPosts() {
+    document.querySelectorAll('.post-checkbox').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    updateSelectedPostCount();
+}
+
+// Account selection counter
+document.querySelectorAll('.account-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', updateAccountSelection);
+});
+
+function updateAccountSelection() {
+    const accountCount = document.querySelectorAll('.account-checkbox:checked').length;
+    const groupCount = document.querySelectorAll('.group-checkbox:checked').length;
+    
+    document.getElementById('selectedAccountCount').textContent = accountCount;
+    
+    // Calculate distribution
+    if (accountCount > 0 && groupCount > 0) {
+        const groupsPerAccount = Math.floor(groupCount / accountCount);
+        const remainder = groupCount % accountCount;
+        
+        let distributionText = '<br><i class="bi bi-arrow-right"></i> Phân bổ: ';
+        if (remainder === 0) {
+            distributionText += `Mỗi tài khoản ${groupsPerAccount} nhóm`;
+        } else {
+            distributionText += `${accountCount - remainder} tài khoản x ${groupsPerAccount} nhóm, ${remainder} tài khoản x ${groupsPerAccount + 1} nhóm`;
+        }
+        document.getElementById('accountDistribution').innerHTML = distributionText;
+    } else {
+        document.getElementById('accountDistribution').innerHTML = '';
+    }
+}
+
+function selectAllAccounts() {
+    document.querySelectorAll('.account-checkbox').forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    updateAccountSelection();
+}
+
+function unselectAllAccounts() {
+    document.querySelectorAll('.account-checkbox').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    updateAccountSelection();
+}
+
+// Group selection counter
+document.querySelectorAll('.group-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', updateSelectedGroupCount);
+});
+
+function updateSelectedGroupCount() {
+    const count = document.querySelectorAll('.group-checkbox:checked').length;
+    document.getElementById('selectedGroupCount').textContent = count;
+    updateAccountSelection(); // Update distribution when groups change
+}
+
+function selectAllGroups() {
+    document.querySelectorAll('.group-checkbox').forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    updateSelectedGroupCount();
+}
+
+function unselectAllGroups() {
+    document.querySelectorAll('.group-checkbox').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    updateSelectedGroupCount();
+}
+
+// Form validation
+document.getElementById('postForm')?.addEventListener('submit', function(e) {
+    const mode = document.querySelector('input[name="distribution_mode"]:checked').value;
+    const accountsChecked = document.querySelectorAll('.account-checkbox:checked').length;
+    const groupsChecked = document.querySelectorAll('.group-checkbox:checked').length;
+    
+    if (accountsChecked === 0) {
+        e.preventDefault();
+        alert('Vui lòng chọn ít nhất 1 tài khoản!');
+        return false;
+    }
+    
+    if (groupsChecked === 0) {
+        e.preventDefault();
+        alert('Vui lòng chọn ít nhất 1 nhóm!');
+        return false;
+    }
+    
+    if (mode === 'random') {
+        const postsChecked = document.querySelectorAll('.post-checkbox:checked').length;
+        if (postsChecked === 0) {
+            e.preventDefault();
+            alert('Vui lòng chọn ít nhất 1 bài viết!');
+            return false;
+        }
+        
+        if (!confirm(`Bạn có chắc muốn dùng ${accountsChecked} tài khoản đăng ${postsChecked} bài vào ${groupsChecked} nhóm (phân bổ ngẫu nhiên)?`)) {
+            e.preventDefault();
+            return false;
+        }
+    } else {
+        const postSelected = document.getElementById('postSelectSingle').value;
+        if (!postSelected) {
+            e.preventDefault();
+            alert('Vui lòng chọn bài viết!');
+            return false;
+        }
+        
+        if (!confirm(`Bạn có chắc muốn dùng ${accountsChecked} tài khoản đăng bài vào ${groupsChecked} nhóm?`)) {
+            e.preventDefault();
+            return false;
+        }
+    }
+});
+</script>
+{% endblock %}

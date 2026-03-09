@@ -1,0 +1,21 @@
+# Core Web Framework
+Django>=4.2,<5.0
+
+# WSGI server (production / Ubuntu)
+gunicorn>=21.0.0
+
+# Browser Automation
+playwright>=1.40.0
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# Image Processing
+Pillow>=10.0.0
+
+# Password Encryption
+cryptography>=41.0.0
+
+# Async Support for Django ORM
+asgiref>=3.7.0
+
